@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arena Ilmu — Games Pembelajaran PAI Kelas 12</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+
+    :root {
+      --bg-dark: #071318;
+      --panel-bg: rgba(9, 25, 33, 0.88);
+      --panel-border: rgba(45, 212, 191, 0.35);
+      --accent: #2dd4bf;
+      --accent-gold: #fbbf24;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f43f5e;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+    }
+
+    body.playing-mode {
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Portrait Warning Overlay */
+    #rotate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(5, 14, 19, 0.97);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .rotate-icon {
+      font-size: 3.2rem;
+      margin-bottom: 12px;
+      animation: rotatePhone 1.8s ease-in-out infinite;
+    }
+
+    @keyframes rotatePhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+
+    @media screen and (orientation: portrait) {
+      body.playing-mode #rotate-overlay {
+        display: flex;
+      }
+    }
+
+    /* Screen Overlays */
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 22px 34px;
+      background: radial-gradient(circle at 50% 30%, rgba(16, 48, 58, 0.94), rgba(5, 14, 19, 0.98));
+      backdrop-filter: blur(10px);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 3vw, 2.1rem);
+      font-weight: 800;
+      text-align: center;
+      background: linear-gradient(135deg, #ffffff 20%, #5eead4 65%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 680px;
+      font-size: 0.82rem;
+      line-height: 1.38;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Background Grid (4 Items) */
+    .bg-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 880px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 720px) {
+      .bg-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .bg-card {
+      background: rgba(15, 37, 48, 0.8);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 9px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .bg-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(45, 212, 191, 0.65);
+    }
+
+    .bg-card.selected {
+      border-color: var(--accent-gold);
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.16), rgba(15, 37, 48, 0.94));
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
+    }
+
+    .bg-preview {
+      width: 100%;
+      height: 44px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .bg-name { font-weight: 800; font-size: 0.8rem; margin-bottom: 2px; }
+    .bg-desc { font-size: 0.66rem; color: var(--text-muted); line-height: 1.25; }
+
+    /* Settings Panel */
+    .settings-box {
+      width: 100%;
+      max-width: 620px;
+      background: rgba(15, 37, 48, 0.85);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      border-radius: 12px;
+      padding: 11px 15px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .sens-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .sens-val { color: var(--accent-gold); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .music-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .music-title {
+      font-size: 0.75rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    select.mode-select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      background: rgba(7, 19, 24, 0.95);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .custom-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(7, 19, 24, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .custom-controls.hidden {
+      display: none;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .file-pick-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(45, 212, 191, 0.55);
+      background: rgba(45, 212, 191, 0.16);
+      color: #5eead4;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .custom-song-name {
+      font-size: 0.7rem;
+      color: var(--accent-gold);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 340px;
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-gold);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      padding: 11px 28px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(20, 184, 166, 0.35);
+      flex-shrink: 0;
+    }
+
+    .btn-small {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--accent-gold);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* ==================== IN-GAME COMPACT LANDSCAPE HUD ==================== */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #hud.hidden { display: none; }
+
+    .top-stats {
+      position: absolute;
+      top: 6px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 15;
+    }
+
+    .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      backdrop-filter: blur(8px);
+    }
+
+    .stat-pill span.val { color: var(--accent-gold); font-size: 0.76rem; }
+
+    .hud-pause-btn {
+      background: rgba(251, 191, 36, 0.18);
+      border: 1.5px solid var(--accent-gold);
+      color: var(--accent-gold);
+      padding: 3px 10px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* ==================== PAUSE MODAL ==================== */
+    #pause-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(5, 14, 19, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #pause-modal.show { display: flex; }
+
+    .pause-card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(10, 28, 37, 0.97);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .pause-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      text-align: center;
+    }
+
+    .pause-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .pause-actions button { flex: 1; }
+
+    .btn-secondary {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ==================== QUESTION PANEL: BIG IN CENTER (10s) -> TINY AT TOP ==================== */
+    #question-panel {
+      position: absolute;
+      left: 50%;
+      background: rgba(8, 22, 30, 0.93);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+      transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 14;
+    }
+
+    #question-panel.pos-center {
+      top: 50%;
+      width: min(92vw, 800px);
+      transform: translate(-50%, -50%);
+      padding: 16px 20px;
+      border-radius: 15px;
+      border-width: 2px;
+      border-color: var(--accent-gold);
+    }
+
+    #question-panel.pos-center .q-header {
+      font-size: 0.76rem;
+      margin-bottom: 7px;
+    }
+
+    #question-panel.pos-center .q-status-tag {
+      font-size: 0.74rem;
+      padding: 2px 10px;
+    }
+
+    #question-panel.pos-center #q-text {
+      font-size: clamp(0.92rem, 1.8vw, 1.14rem);
+      line-height: 1.42;
+      margin-bottom: 12px;
+    }
+
+    #question-panel.pos-center .options-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px 11px;
+    }
+
+    #question-panel.pos-center .opt-item {
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+      gap: 8px;
+    }
+
+    #question-panel.pos-center .opt-badge {
+      width: 22px;
+      height: 22px;
+      font-size: 0.78rem;
+    }
+
+    #question-panel.pos-top {
+      top: 30px;
+      width: min(92vw, 760px);
+      transform: translate(-50%, 0);
+      padding: 4px 8px;
+      border-radius: 8px;
+      border-width: 1px;
+      border-color: rgba(45, 212, 191, 0.45);
+      background: rgba(8, 22, 30, 0.82);
+    }
+
+    #question-panel.pos-top .q-header {
+      font-size: 0.52rem;
+      margin-bottom: 2px;
+    }
+
+    #question-panel.pos-top .q-status-tag {
+      font-size: 0.5rem;
+      padding: 1px 6px;
+    }
+
+    #question-panel.pos-top #q-text {
+      font-size: 0.62rem;
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+
+    #question-panel.pos-top .options-grid {
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+    }
+
+    #question-panel.pos-top .opt-item {
+      padding: 2px 4px;
+      font-size: 0.53rem;
+      border-radius: 4px;
+      gap: 3px;
+      line-height: 1.12;
+    }
+
+    #question-panel.pos-top .opt-badge {
+      width: 13px;
+      height: 13px;
+      font-size: 0.52rem;
+      border-radius: 3px;
+    }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .q-status-tag {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--accent-gold);
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    #q-text {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .options-grid { display: grid; }
+
+    .opt-item {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-weight: 600;
+    }
+
+    .opt-item.correct-highlight {
+      background: rgba(16, 185, 129, 0.3);
+      border-color: var(--success);
+      color: #a7f3d0;
+    }
+
+    .opt-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .badge-A { background: #ef4444; }
+    .badge-B { background: #3b82f6; }
+    .badge-C { background: #eab308; color: #0f172a; }
+    .badge-D { background: #10b981; }
+    .badge-E { background: #a855f7; }
+
+    /* Short Status Toast */
+    #status-toast {
+      position: absolute;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(8, 22, 30, 0.94);
+      border: 1.5px solid var(--accent);
+      padding: 5px 14px;
+      border-radius: 9px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.76rem;
+      opacity: 0;
+      transition: all 0.22s ease;
+      z-index: 16;
+    }
+
+    #status-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* FIXED CENTER CROSSHAIR */
+    #crosshair {
+      position: fixed;
+      top: 56%;
+      left: 50%;
+      width: 38px;
+      height: 38px;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #crosshair::before, #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 6px rgba(45, 212, 191, 0.95);
+    }
+
+    #crosshair::before { width: 2px; height: 26px; }
+    #crosshair::after { width: 26px; height: 2px; }
+
+    .crosshair-ring {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--accent-gold);
+      border-radius: 50%;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+
+    .crosshair-dot {
+      width: 4px;
+      height: 4px;
+      background: #f43f5e;
+      border-radius: 50%;
+      position: absolute;
+    }
+
+    #crosshair.shoot .crosshair-ring {
+      transform: scale(1.55);
+      border-color: #f43f5e;
+    }
+
+    /* MOBILE ONLY SHOOT BUTTON ON RIGHT SIDE */
+    #mobile-shoot-btn {
+      position: fixed;
+      right: 22px;
+      bottom: 20px;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f43f5e, #be123c);
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.65), inset 0 4px 10px rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      pointer-events: auto;
+      z-index: 25;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    body.is-mobile #mobile-shoot-btn { display: flex; }
+
+    #mobile-shoot-btn:active, #mobile-shoot-btn.firing {
+      transform: scale(0.9);
+      background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706);
+      box-shadow: 0 0 34px rgba(251, 191, 36, 0.95);
+    }
+
+    #mobile-shoot-btn .shoot-icon { font-size: 1.4rem; line-height: 1; }
+
+    .control-hint {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      font-size: 0.66rem;
+      color: rgba(255, 255, 255, 0.8);
+      background: rgba(7, 19, 24, 0.75);
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Result Summary Card */
+    .result-box {
+      background: rgba(13, 33, 44, 0.92);
+      border: 2px solid var(--accent-gold);
+      border-radius: 16px;
+      padding: 18px 22px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      margin: auto;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .r-stat { background: rgba(255, 255, 255, 0.05); padding: 8px; border-radius: 9px; }
+    .r-stat .num { font-size: 1.2rem; font-weight: 800; color: var(--accent-gold); }
+    .r-stat .lbl { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+  <audio id="custom-audio-player" loop preload="auto"></audio>
+  <input type="file" id="custom-audio-file-input" accept="audio/*" style="display: none;" />
+
+  <!-- ROTATE TO LANDSCAPE OVERLAY -->
+  <div id="rotate-overlay">
+    <div class="rotate-icon">📱</div>
+    <h2 style="font-size: 1.25rem; margin-bottom: 6px; color: #fbbf24;">Putar Layar ke Posisi Landscape</h2>
+    <p style="font-size: 0.85rem; color: #cbd5e1; max-width: 300px; line-height: 1.4;">
+      Gunakan posisi <strong>Landscape (Mendatar)</strong> untuk membidik balon target dengan leluasa.
+    </p>
+  </div>
+
+  <!-- SCREEN 1: SETUP -->
+  <div id="start-screen" class="screen">
+    <div class="badge">PAI • XII 4 • Kelompok 1</div>
+    <h1>Arena Ilmu PAI</h1>
+    <p class="subtitle">
+      Bersiaplah Untuk menaklukkan seluruh materi PAI Kelas 12.
+    </p>
+
+    <div class="bg-grid" id="bg-grid"></div>
+
+    <div class="settings-box">
+      <div>
+        <div class="sens-header">
+          <span>Sensitivitas Kamera</span>
+          <span class="sens-val" id="start-sens-label">1.0x (Sedang)</span>
+        </div>
+        <input type="range" id="start-sens-slider" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+
+      <div>
+        <div class="sens-header">
+          <span>Volume Musik Latar</span>
+          <span class="sens-val" id="start-music-vol-label">100 / 100</span>
+        </div>
+        <input type="range" id="start-music-vol-slider" min="0" max="100" step="1" value="80" />
+      </div>
+
+      <div>
+        <div class="sens-header">
+          <span>Volume Suara Tembakan</span>
+          <span class="sens-val" id="start-sfx-vol-label">100 / 100</span>
+        </div>
+        <input type="range" id="start-sfx-vol-slider" min="0" max="100" step="1" value="85" />
+      </div>
+
+      <div class="music-block">
+        <span class="music-title">🎵 Pilihan Lagu</span>
+        <select id="start-music-mode" class="mode-select">
+          <option value="guitar">🎼 Arabian Melody</option>
+          <option value="phonk">⚡ Arabic Phonk</option>
+          <option value="flute">🪈 Arabic Percussion</option>
+          <option value="custom">🎧 Lagu Kustom (File Perangkat)</option>
+        </select>
+
+        <div id="start-custom-box" class="custom-controls hidden">
+          <div class="file-row">
+            <button type="button" class="file-pick-btn" id="btn-pick-file-start">Pilih File Lagu</button>
+            <span class="custom-song-name" id="start-custom-name">Belum ada lagu kustom dipilih</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toggles-row">
+        <label class="toggle-label">
+          <input type="checkbox" id="shuffle-toggle" checked />
+          <span>Acak Urutan Soal Setiap Ronde</span>
+        </label>
+        <label class="toggle-label">
+          <input type="checkbox" id="music-muted-toggle" />
+          <span>Mute Lagu</span>
+        </label>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="btn-start">Mulai Misi (Landscape)</button>
+  </div>
+
+  <!-- SCREEN 2: IN-GAME COMPACT LANDSCAPE HUD -->
+  <div id="hud" class="hidden">
+    <div class="top-stats">
+      <div class="stat-pill">
+        <span id="hud-bg-icon">🌍</span>
+        <span id="hud-bg-name">Panorama Dunia</span>
+      </div>
+      <div class="top-right-group">
+        <div class="stat-pill">
+          Soal <span class="val" id="hud-q-num">1/10</span>
+          &nbsp;|&nbsp;
+          Skor <span class="val" id="hud-score">0</span>
+          &nbsp;|&nbsp;
+          Nyawa <span class="val" id="hud-lives">❤️❤️❤️</span>
+        </div>
+        <button class="hud-pause-btn" id="btn-pause" type="button">⏸ PAUSE</button>
+      </div>
+    </div>
+
+    <!-- Question Box: Large Center (10s) -> Tiny Strip at Top -->
+    <div id="question-panel" class="pos-center">
+      <div class="q-header">
+        <span id="q-region">PAI • XII-4</span>
+        <span class="q-status-tag" id="q-phase-tag">Baca Soal (10s)</span>
+      </div>
+      <div id="q-text">Memuat pertanyaan...</div>
+      <div class="options-grid" id="options-grid"></div>
+    </div>
+
+    <div id="status-toast">Tepat!</div>
+
+    <!-- FIXED CENTER CROSSHAIR -->
+    <div id="crosshair">
+      <div class="crosshair-ring"></div>
+      <div class="crosshair-dot"></div>
+    </div>
+
+    <!-- MOBILE ONLY SHOOT BUTTON ON RIGHT SIDE -->
+    <button id="mobile-shoot-btn" type="button" aria-label="Tembak">
+      <span class="shoot-icon">🎯</span>
+      <span>TEMBAK</span>
+    </button>
+
+    <div class="control-hint" id="control-hint">
+      Gerakkan mouse untuk membidik • Klik kiri mouse untuk menembak
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL (SENSITIVITAS, VOLUME MUSIK & EFEK TEMBAKAN 0-100, LAGU & MUTE/UNMUTE) -->
+  <div id="pause-modal">
+    <div class="pause-card">
+      <div class="pause-title">⏸ GAME DIJEDA (PAUSE)</div>
+
+      <div>
+        <div class="sens-header">
+          <span>Sensitivitas Kamera</span>
+          <span class="sens-val" id="pause-sens-label">1.0x (Sedang)</span>
+        </div>
+        <input type="range" id="pause-sens-slider" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+
+      <div>
+        <div class="sens-header">
+          <span>Volume Musik Latar</span>
+          <span class="sens-val" id="pause-music-vol-label">100 / 100</span>
+        </div>
+        <input type="range" id="pause-music-vol-slider" min="0" max="100" step="1" value="80" />
+      </div>
+
+      <div>
+        <div class="sens-header">
+          <span>Volume Suara Tembakan</span>
+          <span class="sens-val" id="pause-sfx-vol-label">100 / 100</span>
+        </div>
+        <input type="range" id="pause-sfx-vol-slider" min="0" max="100" step="1" value="85" />
+      </div>
+
+      <div class="music-block">
+        <span class="music-title">🎵 Pilihan Lagu</span>
+        <select id="pause-music-mode" class="mode-select">
+          <option value="guitar">🎼 Arabian Melody</option>
+          <option value="phonk">⚡ Arabic Phonk</option>
+          <option value="flute">🪈 Arabic Percussion</option>
+          <option value="custom">🎧 Lagu Kustom (File Perangkat)</option>
+        </select>
+
+        <div id="pause-custom-box" class="custom-controls hidden">
+          <div class="file-row">
+            <button type="button" class="file-pick-btn" id="btn-pick-file-pause">Pilih File Lagu</button>
+            <span class="custom-song-name" id="pause-custom-name">Belum ada lagu kustom dipilih</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <span style="font-size: 0.78rem; font-weight: 700;">Audio Lagu:</span>
+        <button type="button" class="btn-small" id="btn-pause-mute">🔊 Unmuted (Klik untuk Mute)</button>
+      </div>
+
+      <div class="pause-actions">
+        <button type="button" class="btn-primary" id="btn-resume">Lanjut Main</button>
+        <button type="button" class="btn-secondary" id="btn-quit-menu">Kembali ke Menu Awal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: END RESULT -->
+  <div id="end-screen" class="screen hidden">
+    <div class="result-box">
+      <div class="badge">Misi Selesai</div>
+      <h1 style="font-size: 1.6rem;">HASIL TEMBAKAN</h1>
+      <p class="subtitle" id="end-message" style="margin-bottom: 8px;">
+        Misi Menaklukkan Materi PAI Telah Selesai.
+      </p>
+      <div class="result-stats">
+        <div class="r-stat">
+          <div class="num" id="res-score">0</div>
+          <div class="lbl">Total Skor</div>
+        </div>
+        <div class="r-stat">
+          <div class="num" id="res-correct">0/10</div>
+          <div class="lbl">Jawaban Benar</div>
+        </div>
+        <div class="r-stat">
+          <div class="num" id="res-acc">0%</div>
+          <div class="lbl">Akurasi Tembak</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-restart">Main Lagi / Ganti Background</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // ==================== 1. DEVICE DETECTION (PC vs MOBILE) ====================
+    const isMobileDevice =
+      /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+
+    if (isMobileDevice) {
+      document.body.classList.add('is-mobile');
+      document.getElementById('control-hint').innerHTML =
+        'Geser layar untuk membidik • Tekan tombol <strong>TEMBAK</strong> di kanan';
+    }
+
+    // ==================== 2. BACKGROUND PRESETS (4 ITEMS) ====================
+    const BACKGROUNDS = [
+      {
+        id: 'globe-night',
+        name: 'Panorama Dunia',
+        icon: '🌍',
+        desc: 'Grid samudra & bola dunia malam',
+        css: 'linear-gradient(135deg, #0f2942, #115e59)',
+        bgColor: 0x071921,
+        fogColor: 0x071921,
+        gridMain: 0x2dd4bf,
+        gridSub: 0x0f3443,
+        weaponColor: 0x2dd4bf
+      },
+      {
+        id: 'desert-gold',
+        name: 'Gurun & Kubah',
+        icon: '🕌',
+        desc: 'Senja keemasan jalur kafilah',
+        css: 'linear-gradient(135deg, #7c2d12, #d97706)',
+        bgColor: 0x2b1409,
+        fogColor: 0x2b1409,
+        gridMain: 0xfbbf24,
+        gridSub: 0x78350f,
+        weaponColor: 0xfbbf24
+      },
+      {
+        id: 'ocean-silk',
+        name: 'Samudra Sutra',
+        icon: '⛵',
+        desc: 'Biru laut pelayaran maritim',
+        css: 'linear-gradient(135deg, #1e3a8a, #0284c7)',
+        bgColor: 0x071a33,
+        fogColor: 0x071a33,
+        gridMain: 0x38bdf8,
+        gridSub: 0x1e3a8a,
+        weaponColor: 0x38bdf8
+      },
+      {
+        id: 'andalusia-emerald',
+        name: 'Andalusia Hijau',
+        icon: '🌿',
+        desc: 'Taman zamrud & cahaya senja',
+        css: 'linear-gradient(135deg, #064e3b, #10b981)',
+        bgColor: 0x05241b,
+        fogColor: 0x05241b,
+        gridMain: 0x34d399,
+        gridSub: 0x064e3b,
+        weaponColor: 0x34d399
+      }
+    ];
+
+    // ==================== 3. BANK SOAL PAI KELAS 12 (OPSI A - E) ====================
+    const QUESTIONS = [
+      {
+        region: 'PAI • XII-4',
+        question: 'Sikap sabar yang benar ketika seseorang menghadapi musibah adalah...',
+        options: { A: 'Menyerah karena menganggap usaha tidak berguna ', B: 'Menyalahkan orang lain atas musibah yang terjadi ', C: 'Menerima dengan ikhlas, berdoa, dan tetap berusaha', D: 'Menghindari semua tanggung jawab ', E: 'Menganggap musibah sebagai hukuman semata' },
+        answer: 'C'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Salah satu ciri orang munafik yang disebutkan dalam hadis adalah ...',
+        options: { A: 'Menjaga amanah', B: 'Menepati janji', C: 'Berkata jujur', D: 'Apabila dipercaya, ia berkhianat', E: 'Menolong orang lain' },
+        answer: 'D'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Seorang pedagang tetap menjelaskan kekurangan barang yang dijualnya kepada pembeli. Sikap tersebut menunjukkan...',
+        options: { A: 'Sikap boros', B: 'Kejujuran dalam berdagang', C: 'Sikap tidak percaya diri', D: 'Keinginan menghindari keuntungan', E: 'Kurangnya kemampuan berwirausaha' },
+        answer: 'B'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Hal yang mencerminkan kehidupan bermakna sesuai ajaran Islam adalah...',
+        options: { A: 'Beribadah hanya ketika membutuhkan sesuatu', B: 'Mementingkan diri sendiri', C: 'Mengabaikan kewajiban terhadap sesama', D: 'Menggunakan waktu untuk hal yang tidak bermanfaat', E: 'Menyeimbangkan ibadah, belajar, dan berbuat baik' },
+        answer: 'E'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Salah satu kontribusi peradaban Islam terhadap perkembangan ilmu pengetahuan dunia adalah...',
+        options: { A: 'Menghambat perkembangan ilmu pengetahuan', B: 'Mengembangkan ilmu pengetahuan, seperti matematika, kedokteran, dan astronomi', C: 'Melarang kegiatan penerjemahan', D: 'Membatasi pendidikan hanya untuk kelompok tertentu', E: 'Menghilangkan seluruh ilmu dari peradaban sebelumnya' },
+        answer: 'B'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Kalimat “Inna lillahi wa inna ilaihi raji’un” memiliki makna...',
+        options: { A: 'Allah memberikan rezeki kepada seluruh manusia', B: 'Manusia harus selalu mendapatkan kebahagiaan', C: 'Sesungguhnya kami milik Allah dan kepada-Nya kami kembali', D: 'Allah mengampuni semua kesalahan manusia', E: 'Manusia bebas menentukan segala sesuatu' },
+        answer: 'C'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Seseorang yang keras hati biasanya sulit menerima nasihat karena...',
+        options: { A: 'Selalu ingin belajar hal baru', B: 'Memiliki rasa peduli yang tinggi', C: 'Mudah mengakui kesalahan', D: 'Merasa dirinya selalu benar dan tidak mau berubah', E: 'Selalu menghargai pendapat orang lain' },
+        answer: 'D'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Tujuan berwirausaha dalam Islam yang paling tepat adalah...',
+        options: { A: 'Memperoleh keuntungan dengan segala cara', B: 'Menjadi kaya tanpa bekerja', C: 'Mengalahkan semua pedagang lain', D: 'Mendapatkan keuntungan sekaligus menjalankan usaha secara halal dan bermanfaat', E: 'Menghindari kewajiban sosial' },
+        answer: 'D'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Tokoh ilmuwan muslim yang dikenal berkontribusi besar dalam bidang kedokteran dan menulis kitab Al-Qanun fi at-Tibb adalah...',
+        options: { A: 'Ibnu Khaldun', B: 'Al-Khawarizmi', C: 'Ibnu Sina', D: 'Al-Ghazali', E: 'Salahuddin Al-Ayyubi' },
+        answer: 'C'
+      },
+      {
+        region: 'PAI • XII-4',
+        question: 'Seseorang yang memiliki iman kuat akan menunjukkan perilaku...',
+        options: { A: 'Melakukan kebaikan hanya untuk mendapatkan pujian', B: 'Menjalankan perintah Allah dan menjauhi larangan-Nya', C: 'Mengabaikan tanggung jawabnya', D: 'Merasa paling benar di antara orang lain', E: 'Beribadah hanya ketika berada di masjid' },
+        answer: 'B'
+      }
+    ];
+
+    // ==================== 4. GAME & PAUSE STATE ====================
+    let selectedBg = BACKGROUNDS[0];
+    let musicMode = 'guitar'; // 'guitar' | 'phonk' | 'flute' | 'custom'
+    let customAudioSrc = '';
+    let customAudioLabel = 'Belum ada lagu kustom dipilih';
+    let objectUrlCache = null;
+
+    let sensitivity = 1.0;
+    let musicVolume = 100; // 0 - 100
+    let sfxVolume = 100;   // 0 - 100
+    let shuffleQuestions = true;
+    let isMusicMuted = false;
+    let activeQuestions = [];
+
+    let currentQIndex = 0;
+    let score = 0;
+    let lives = 3;
+    let correctCount = 0;
+    let totalShots = 0;
+    let roundState = 'IDLE';
+    let stateBeforePause = 'IDLE';
+
+    let remainingReadingMs = 10000;
+    let readingStartedAt = 0;
+    let phaseTimeout = null;
+    let countdownInterval = null;
+    let toastTimeout = null;
+
+    let camYaw = 0;
+    let camPitch = 0;
+    let isDragging = false;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    let weaponRecoil = 0;
+
+    function buildRoundQuestions() {
+      const copy = [...QUESTIONS];
+      if (shuffleQuestions) {
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+      }
+      return copy;
+    }
+
+    // ==================== 5. SEPARATE ACCURATE VOLUME (0-100), 3 TRACKS + FILE & SFX ====================
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    const musicGain = audioCtx.createGain();
+    musicGain.gain.value = musicVolume / 100;
+    musicGain.connect(audioCtx.destination);
+
+    const sfxGain = audioCtx.createGain();
+    sfxGain.gain.value = sfxVolume / 100;
+    sfxGain.connect(audioCtx.destination);
+
+    const customAudioPlayer = document.getElementById('custom-audio-player');
+
+    function clamped0To100(v) {
+      return Math.max(0, Math.min(100, Number(v) || 0));
+    }
+
+    function applyVolumes() {
+      const mNorm = clamped0To100(musicVolume) / 100;
+      const sNorm = clamped0To100(sfxVolume) / 100;
+
+      if (audioCtx.state !== 'closed') {
+        musicGain.gain.setValueAtTime(mNorm, audioCtx.currentTime);
+        sfxGain.gain.setValueAtTime(sNorm, audioCtx.currentTime);
+      }
+      customAudioPlayer.volume = mNorm;
+
+      document.getElementById('start-music-vol-label').textContent = `${Math.round(clamped0To100(musicVolume))} / 100`;
+      document.getElementById('pause-music-vol-label').textContent = `${Math.round(clamped0To100(musicVolume))} / 100`;
+      document.getElementById('start-sfx-vol-label').textContent = `${Math.round(clamped0To100(sfxVolume))} / 100`;
+      document.getElementById('pause-sfx-vol-label').textContent = `${Math.round(clamped0To100(sfxVolume))} / 100`;
+    }
+
+    const GUITAR_BARS = [
+      { bass: 146.83, notes: [293.66, 349.23, 440.00, 523.25, 440.00, 349.23, 440.00, 329.63] },
+      { bass: 196.00, notes: [293.66, 392.00, 493.88, 587.33, 493.88, 392.00, 440.00, 392.00] },
+      { bass: 130.81, notes: [261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 329.63, 293.66] },
+      { bass: 110.00, notes: [220.00, 261.63, 329.63, 440.00, 392.00, 329.63, 293.66, 261.63] }
+    ];
+
+    const PHONK_BARS = [
+      { bass: 73.42, lead: [293.66, 311.13, 440.00, 466.16, 440.00, 311.13, 349.23, 311.13] },
+      { bass: 69.30, lead: [277.18, 293.66, 415.30, 440.00, 415.30, 293.66, 329.63, 293.66] },
+      { bass: 65.41, lead: [261.63, 277.18, 392.00, 415.30, 392.00, 277.18, 311.13, 277.18] },
+      { bass: 73.42, lead: [293.66, 349.23, 440.00, 587.33, 523.25, 440.00, 349.23, 293.66] }
+    ];
+
+    const FLUTE_BARS = [
+      { drum: 110.00, flute: [440.00, 0, 493.88, 523.25, 587.33, 523.25, 493.88, 440.00] },
+      { drum: 98.00,  flute: [392.00, 440.00, 493.88, 0, 523.25, 493.88, 440.00, 392.00] },
+      { drum: 87.31,  flute: [349.23, 392.00, 440.00, 493.88, 440.00, 392.00, 349.23, 329.63] },
+      { drum: 110.00, flute: [329.63, 392.00, 440.00, 523.25, 493.88, 440.00, 392.00, 440.00] }
+    ];
+
+    let synthTimer = null;
+    let synthStep = 0;
+
+    function triggerSynthStep(mode, stepIndex, stepSec) {
+      if (isMusicMuted || audioCtx.state === 'suspended') return;
+      const now = audioCtx.currentTime;
+
+      if (mode === 'guitar') {
+        const bar = GUITAR_BARS[Math.floor(stepIndex / 8) % GUITAR_BARS.length];
+        const beat = stepIndex % 8;
+        const freq = bar.notes[beat];
+
+        if (beat === 0) {
+          pluckTone(bar.bass, stepSec * 5.2, 0.14, 'sine', 520, now);
+        } else if (beat === 4) {
+          pluckTone(bar.bass * 1.5, stepSec * 3.4, 0.08, 'sine', 520, now);
+        }
+        pluckTone(freq, stepSec * 1.85, beat % 2 === 0 ? 0.11 : 0.075, 'triangle', 2300, now);
+      } else if (mode === 'phonk') {
+        const bar = PHONK_BARS[Math.floor(stepIndex / 8) % PHONK_BARS.length];
+        const beat = stepIndex % 8;
+        const note = bar.lead[beat];
+
+        if (beat % 2 === 0) {
+          pluckTone(bar.bass, stepSec * 1.6, 0.24, 'sawtooth', 340, now);
+        }
+        pluckTone(note, stepSec * 1.25, 0.11, 'square', 1900, now);
+        if (beat === 2 || beat === 6) {
+          pluckTone(note * 1.5, stepSec * 0.7, 0.09, 'triangle', 2800, now);
+        }
+      } else if (mode === 'flute') {
+        const bar = FLUTE_BARS[Math.floor(stepIndex / 8) % FLUTE_BARS.length];
+        const beat = stepIndex % 8;
+        const note = bar.flute[beat];
+
+        if (beat === 0 || beat === 3 || beat === 6) {
+          pluckTone(bar.drum, stepSec * 1.1, 0.16, 'sine', 280, now);
+        }
+        if (note > 0) {
+          playFluteTone(note, stepSec * 2.1, 0.12, now);
+        }
+      }
+    }
+
+    function pluckTone(freq, durationSec, peakGain, waveType, cutoffHz, startTime) {
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(cutoffHz, startTime);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(120, cutoffHz * 0.35), startTime + durationSec);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + durationSec);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(musicGain);
+
+      osc.start(startTime);
+      osc.stop(startTime + durationSec + 0.03);
+    }
+
+    function playFluteTone(freq, durationSec, peakGain, startTime) {
+      const osc = audioCtx.createOscillator();
+      const breath = audioCtx.createOscillator();
+      const breathGain = audioCtx.createGain();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      breath.type = 'triangle';
+      breath.frequency.setValueAtTime(freq * 2, startTime);
+      breathGain.gain.setValueAtTime(0.14, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.055);
+      gain.gain.setValueAtTime(peakGain * 0.85, startTime + durationSec * 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.0008, startTime + durationSec);
+
+      osc.connect(gain);
+      breath.connect(breathGain);
+      breathGain.connect(gain);
+      gain.connect(musicGain);
+
+      osc.start(startTime);
+      breath.start(startTime);
+      osc.stop(startTime + durationSec + 0.04);
+      breath.stop(startTime + durationSec + 0.04);
+    }
+
+    function stopSynthLoop() {
+      if (synthTimer) {
+        clearInterval(synthTimer);
+        synthTimer = null;
+      }
+    }
+
+    function startSynthLoop(mode) {
+      stopSynthLoop();
+      if (isMusicMuted || roundState === 'PAUSED' || hud.classList.contains('hidden')) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+
+      const stepMs = mode === 'phonk' ? 210 : mode === 'flute' ? 285 : 270;
+      const stepSec = stepMs / 1000;
+
+      const tick = () => {
+        if (isMusicMuted || roundState === 'PAUSED' || hud.classList.contains('hidden')) return;
+        triggerSynthStep(mode, synthStep, stepSec);
+        synthStep++;
+      };
+
+      tick();
+      synthTimer = setInterval(tick, stepMs);
+    }
+
+    function syncBgmPlayback() {
+      applyVolumes();
+      customAudioPlayer.muted = isMusicMuted;
+      const shouldPlay = !isMusicMuted && roundState !== 'PAUSED' && !hud.classList.contains('hidden');
+
+      if (!shouldPlay) {
+        stopSynthLoop();
+        customAudioPlayer.pause();
+        return;
+      }
+
+      if (musicMode === 'custom' && customAudioSrc) {
+        stopSynthLoop();
+        if (customAudioPlayer.getAttribute('src') !== customAudioSrc) {
+          customAudioPlayer.src = customAudioSrc;
+          customAudioPlayer.load();
+        }
+        customAudioPlayer.play().catch(() => {});
+      } else {
+        customAudioPlayer.pause();
+        const activeSynthMode = musicMode === 'custom' ? 'guitar' : musicMode;
+        startSynthLoop(activeSynthMode);
+      }
+    }
+
+    function applyMusicMuteState() {
+      document.getElementById('music-muted-toggle').checked = isMusicMuted;
+      const pauseMuteBtn = document.getElementById('btn-pause-mute');
+      pauseMuteBtn.textContent = isMusicMuted
+        ? '🔇 Muted (Klik untuk Unmute)'
+        : '🔊 Unmuted (Klik untuk Mute)';
+      syncBgmPlayback();
+    }
+
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(sfxGain);
+      const now = audioCtx.currentTime;
+
+      if (type === 'shoot') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(510, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.13);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } else if (type === 'pop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.30, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(170, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.25);
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+    // ==================== 6. THREE.JS 3D SCENE + 3D WEAPON ====================
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(selectedBg.bgColor);
+    scene.fog = new THREE.FogExp2(selectedBg.fogColor, 0.02);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.rotation.order = 'YXZ';
+    camera.position.set(0, 1.5, 8);
+    scene.add(camera);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    dirLight.position.set(6, 12, 10);
+    scene.add(dirLight);
+
+    let gridHelper = new THREE.GridHelper(56, 36, selectedBg.gridMain, selectedBg.gridSub);
+    gridHelper.position.y = -2.45;
+    scene.add(gridHelper);
+
+    const globeGeo = new THREE.SphereGeometry(5.2, 28, 28);
+    const globeMat = new THREE.MeshBasicMaterial({
+      color: selectedBg.gridMain,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.15
+    });
+    const backdropGlobe = new THREE.Mesh(globeGeo, globeMat);
+    backdropGlobe.position.set(0, 1.8, -11);
+    scene.add(backdropGlobe);
+
+    // 3D FIRST-PERSON WEAPON
+    const weapon3D = new THREE.Group();
+    weapon3D.position.set(0.68, -0.52, -1.15);
+    weapon3D.rotation.set(0.05, -0.12, 0.04);
+
+    const receiverMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.65 });
+    const barrelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.8 });
+    const coreMat = new THREE.MeshBasicMaterial({ color: selectedBg.weaponColor });
+
+    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.52), receiverMat);
+    const barrelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.65, 16), barrelMat);
+    barrelMesh.rotation.x = Math.PI / 2;
+    barrelMesh.position.set(0, 0.04, -0.35);
+
+    const coreMesh = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.035, 0.38), coreMat);
+    coreMesh.position.set(0, 0.06, -0.05);
+
+    const sightMesh = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 10, 20), coreMat);
+    sightMesh.position.set(0, 0.12, -0.22);
+
+    weapon3D.add(bodyMesh, barrelMesh, coreMesh, sightMesh);
+    camera.add(weapon3D);
+
+    function applyBackgroundTheme(bg) {
+      scene.background = new THREE.Color(bg.bgColor);
+      scene.fog = new THREE.FogExp2(bg.fogColor, 0.02);
+      globeMat.color.setHex(bg.gridMain);
+      coreMat.color.setHex(bg.weaponColor);
+
+      scene.remove(gridHelper);
+      gridHelper = new THREE.GridHelper(56, 36, bg.gridMain, bg.gridSub);
+      gridHelper.position.y = -2.45;
+      scene.add(gridHelper);
+    }
+
+    // ==================== 7. BALLOONS (A, B, C, D, E) ====================
+    let balloons = [];
+    let projectiles = [];
+    let particles = [];
+
+    const BALLOON_STYLES = {
+      A: { bg: '#ef4444', hex: 0xef4444, text: '#ffffff' },
+      B: { bg: '#3b82f6', hex: 0x3b82f6, text: '#ffffff' },
+      C: { bg: '#eab308', hex: 0xeab308, text: '#0f172a' },
+      D: { bg: '#10b981', hex: 0x10b981, text: '#ffffff' },
+      E: { bg: '#a855f7', hex: 0xa855f7, text: '#ffffff' }
+    };
+
+    function createLetterTexture(letter, style) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = style.bg;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const grad = ctx.createRadialGradient(180, 160, 20, 256, 256, 260);
+      grad.addColorStop(0, 'rgba(255,255,255,0.45)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.18)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.fillStyle = style.text;
+      ctx.font = '800 185px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(letter, 128, 256);
+      ctx.fillText(letter, 384, 256);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function clearBalloons() {
+      balloons.forEach(b => scene.remove(b.group));
+      balloons = [];
+    }
+
+    function spawnBalloons() {
+      clearBalloons();
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      const xPositions = [-5.2, -2.6, 0, 2.6, 5.2];
+
+      letters.forEach((letter, idx) => {
+        const style = BALLOON_STYLES[letter];
+        const group = new THREE.Group();
+
+        const geo = new THREE.SphereGeometry(0.84, 32, 32);
+        geo.scale(0.95, 1.15, 0.95);
+        const mat = new THREE.MeshStandardMaterial({
+          map: createLetterTexture(letter, style),
+          roughness: 0.25,
+          metalness: 0.08
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.y = -Math.PI / 2;
+        mesh.userData = { letter };
+
+        const knot = new THREE.Mesh(
+          new THREE.ConeGeometry(0.14, 0.18, 12),
+          new THREE.MeshStandardMaterial({ color: style.hex })
+        );
+        knot.position.y = -0.98;
+
+        group.add(mesh, knot);
+        const targetY = -0.68 + (idx % 2) * 0.25;
+        group.position.set(xPositions[idx], -5.5, -1.6 - (idx % 2) * 0.4);
+
+        scene.add(group);
+        balloons.push({
+          letter,
+          group,
+          mesh,
+          baseX: xPositions[idx],
+          targetY,
+          phase: idx * 1.2,
+          popped: false,
+          shakeTime: 0
+        });
+      });
+    }
+
+    function createExplosion(pos, colorHex) {
+      for (let i = 0; i < 20; i++) {
+        const pMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 8, 8),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        pMesh.position.copy(pos);
+        scene.add(pMesh);
+        particles.push({
+          mesh: pMesh,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 0.26, (Math.random() - 0.2) * 0.28, (Math.random() - 0.5) * 0.26),
+          life: 1.0
+        });
+      }
+    }
+
+    // ==================== 8. UI, SEPARATE VOLUMES (0-100), SONGS & PAUSE ====================
+    const bgGrid = document.getElementById('bg-grid');
+    const startScreen = document.getElementById('start-screen');
+    const endScreen = document.getElementById('end-screen');
+    const hud = document.getElementById('hud');
+    const pauseModal = document.getElementById('pause-modal');
+    const questionPanel = document.getElementById('question-panel');
+    const statusToast = document.getElementById('status-toast');
+    const crosshair = document.getElementById('crosshair');
+    const mobileShootBtn = document.getElementById('mobile-shoot-btn');
+
+    const startSensSlider = document.getElementById('start-sens-slider');
+    const pauseSensSlider = document.getElementById('pause-sens-slider');
+    const startSensLabel = document.getElementById('start-sens-label');
+    const pauseSensLabel = document.getElementById('pause-sens-label');
+
+    const startMusicVolSlider = document.getElementById('start-music-vol-slider');
+    const pauseMusicVolSlider = document.getElementById('pause-music-vol-slider');
+    const startSfxVolSlider = document.getElementById('start-sfx-vol-slider');
+    const pauseSfxVolSlider = document.getElementById('pause-sfx-vol-slider');
+
+    const startMusicMode = document.getElementById('start-music-mode');
+    const pauseMusicMode = document.getElementById('pause-music-mode');
+    const startCustomBox = document.getElementById('start-custom-box');
+    const pauseCustomBox = document.getElementById('pause-custom-box');
+    const startCustomName = document.getElementById('start-custom-name');
+    const pauseCustomName = document.getElementById('pause-custom-name');
+    const customAudioFileInput = document.getElementById('custom-audio-file-input');
+
+    const shuffleToggle = document.getElementById('shuffle-toggle');
+    const musicMutedToggle = document.getElementById('music-muted-toggle');
+
+    function setMusicVolumeLevel(val) {
+      musicVolume = clamped0To100(val);
+      startMusicVolSlider.value = musicVolume;
+      pauseMusicVolSlider.value = musicVolume;
+      applyVolumes();
+    }
+
+    function setSfxVolumeLevel(val) {
+      sfxVolume = clamped0To100(val);
+      startSfxVolSlider.value = sfxVolume;
+      pauseSfxVolSlider.value = sfxVolume;
+      applyVolumes();
+    }
+
+    startMusicVolSlider.addEventListener('input', (e) => setMusicVolumeLevel(e.target.value));
+    pauseMusicVolSlider.addEventListener('input', (e) => setMusicVolumeLevel(e.target.value));
+
+    startSfxVolSlider.addEventListener('input', (e) => setSfxVolumeLevel(e.target.value));
+    pauseSfxVolSlider.addEventListener('input', (e) => setSfxVolumeLevel(e.target.value));
+
+    function syncCustomSongUI() {
+      const isCustom = musicMode === 'custom';
+      startMusicMode.value = musicMode;
+      pauseMusicMode.value = musicMode;
+      startCustomBox.classList.toggle('hidden', !isCustom);
+      pauseCustomBox.classList.toggle('hidden', !isCustom);
+      startCustomName.textContent = customAudioLabel;
+      pauseCustomName.textContent = customAudioLabel;
+    }
+
+    function setMusicMode(mode, restartPlayback = false) {
+      const allowed = ['guitar', 'phonk', 'flute', 'custom'];
+      musicMode = allowed.includes(mode) ? mode : 'guitar';
+      syncCustomSongUI();
+      if (restartPlayback) {
+        synthStep = 0;
+        syncBgmPlayback();
+      }
+    }
+
+    startMusicMode.addEventListener('change', (e) => setMusicMode(e.target.value, false));
+    pauseMusicMode.addEventListener('change', (e) => setMusicMode(e.target.value, true));
+
+    document.getElementById('btn-pick-file-start').addEventListener('click', () => customAudioFileInput.click());
+    document.getElementById('btn-pick-file-pause').addEventListener('click', () => customAudioFileInput.click());
+
+    customAudioFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (objectUrlCache) {
+        URL.revokeObjectURL(objectUrlCache);
+      }
+      objectUrlCache = URL.createObjectURL(file);
+      customAudioSrc = objectUrlCache;
+      customAudioLabel = `File: ${file.name}`;
+      setMusicMode('custom', true);
+      e.target.value = '';
+    });
+
+    function formatSensText(val) {
+      const n = Number(val).toFixed(1);
+      if (val < 0.8) return `${n}x (Pelan)`;
+      if (val <= 1.4) return `${n}x (Sedang)`;
+      return `${n}x (Cepat)`;
+    }
+
+    function setSensitivity(val) {
+      sensitivity = parseFloat(val);
+      startSensSlider.value = sensitivity;
+      pauseSensSlider.value = sensitivity;
+      startSensLabel.textContent = formatSensText(sensitivity);
+      pauseSensLabel.textContent = formatSensText(sensitivity);
+    }
+
+    startSensSlider.addEventListener('input', (e) => setSensitivity(e.target.value));
+    pauseSensSlider.addEventListener('input', (e) => setSensitivity(e.target.value));
+
+    shuffleToggle.addEventListener('change', (e) => {
+      shuffleQuestions = e.target.checked;
+    });
+
+    musicMutedToggle.addEventListener('change', (e) => {
+      isMusicMuted = e.target.checked;
+      applyMusicMuteState();
+    });
+
+    document.getElementById('btn-pause-mute').addEventListener('click', () => {
+      isMusicMuted = !isMusicMuted;
+      applyMusicMuteState();
+    });
+
+    function renderBackgroundCards() {
+      bgGrid.innerHTML = '';
+      BACKGROUNDS.forEach(bg => {
+        const card = document.createElement('div');
+        card.className = `bg-card ${selectedBg.id === bg.id ? 'selected' : ''}`;
+        card.innerHTML = `
+          <div class="bg-preview" style="background: ${bg.css};">${bg.icon}</div>
+          <div class="bg-name">${bg.name}</div>
+          <div class="bg-desc">${bg.desc}</div>
+        `;
+        card.onclick = () => {
+          selectedBg = bg;
+          applyBackgroundTheme(bg);
+          renderBackgroundCards();
+        };
+        bgGrid.appendChild(card);
+      });
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-bg-icon').textContent = selectedBg.icon;
+      document.getElementById('hud-bg-name').textContent = selectedBg.name;
+      document.getElementById('hud-q-num').textContent = `${Math.min(currentQIndex + 1, activeQuestions.length)}/${activeQuestions.length}`;
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-lives').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
+    }
+
+    function showToast(isCorrect, text) {
+      clearTimeout(toastTimeout);
+      statusToast.style.borderColor = isCorrect ? '#10b981' : '#f43f5e';
+      statusToast.style.color = isCorrect ? '#34d399' : '#fb7185';
+      statusToast.textContent = text;
+      statusToast.classList.add('show');
+      toastTimeout = setTimeout(() => {
+        statusToast.classList.remove('show');
+      }, 1900);
+    }
+
+    function startReadingCountdown(msRemaining) {
+      clearTimeout(phaseTimeout);
+      clearInterval(countdownInterval);
+      remainingReadingMs = msRemaining;
+      readingStartedAt = Date.now();
+
+      const phaseTag = document.getElementById('q-phase-tag');
+      const updateSecLabel = () => {
+        const secs = Math.max(1, Math.ceil(remainingReadingMs / 1000));
+        phaseTag.textContent = `Baca Soal (${secs}d)`;
+      };
+      updateSecLabel();
+
+      countdownInterval = setInterval(() => {
+        remainingReadingMs = Math.max(0, remainingReadingMs - 250);
+        updateSecLabel();
+        if (remainingReadingMs <= 0) {
+          clearInterval(countdownInterval);
+        }
+      }, 250);
+
+      phaseTimeout = setTimeout(() => {
+        clearInterval(countdownInterval);
+        remainingReadingMs = 0;
+        questionPanel.classList.remove('pos-center');
+        questionPanel.classList.add('pos-top');
+        phaseTag.textContent = 'Tembak Balon A-E!';
+        roundState = 'SHOOTING';
+        spawnBalloons();
+      }, remainingReadingMs);
+    }
+
+    function loadQuestion(index) {
+      if (index >= activeQuestions.length || lives <= 0) {
+        endGame();
+        return;
+      }
+
+      clearTimeout(phaseTimeout);
+      clearInterval(countdownInterval);
+      statusToast.classList.remove('show');
+      clearBalloons();
+
+      const q = activeQuestions[index];
+      roundState = 'READING';
+      updateHUD();
+
+      questionPanel.classList.remove('pos-top');
+      questionPanel.classList.add('pos-center');
+
+      document.getElementById('q-region').textContent = q.region;
+      document.getElementById('q-text').textContent = q.question;
+
+      const optGrid = document.getElementById('options-grid');
+      optGrid.innerHTML = '';
+      ['A', 'B', 'C', 'D', 'E'].forEach(letter => {
+        const div = document.createElement('div');
+        div.className = 'opt-item';
+        div.id = `opt-box-${letter}`;
+        div.innerHTML = `<span class="opt-badge badge-${letter}">${letter}</span><span>${q.options[letter]}</span>`;
+        optGrid.appendChild(div);
+      });
+
+      startReadingCountdown(10000);
+    }
+
+    function pauseGame() {
+      if (hud.classList.contains('hidden') || roundState === 'PAUSED' || roundState === 'TRANSITION') return;
+      stateBeforePause = roundState;
+      roundState = 'PAUSED';
+
+      if (stateBeforePause === 'READING') {
+        const elapsed = Date.now() - readingStartedAt;
+        remainingReadingMs = Math.max(200, remainingReadingMs - elapsed);
+      }
+      clearTimeout(phaseTimeout);
+      clearInterval(countdownInterval);
+      syncBgmPlayback();
+
+      pauseModal.classList.add('show');
+    }
+
+    function resumeGame() {
+      if (roundState !== 'PAUSED') return;
+      pauseModal.classList.remove('show');
+
+      if (stateBeforePause === 'READING') {
+        roundState = 'READING';
+        startReadingCountdown(remainingReadingMs);
+      } else {
+        roundState = 'SHOOTING';
+      }
+      syncBgmPlayback();
+    }
+
+    document.getElementById('btn-pause').addEventListener('click', (e) => {
+      e.stopPropagation();
+      pauseGame();
+    });
+
+    document.getElementById('btn-resume').addEventListener('click', (e) => {
+      e.stopPropagation();
+      resumeGame();
+    });
+
+    document.getElementById('btn-quit-menu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearTimeout(phaseTimeout);
+      clearInterval(countdownInterval);
+      clearBalloons();
+      pauseModal.classList.remove('show');
+      roundState = 'IDLE';
+      document.body.classList.remove('playing-mode');
+      hud.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+      syncBgmPlayback();
+    });
+
+    // ==================== 9. FPS CAMERA AIMING & SHOOTING ====================
+    function applyCameraLook() {
+      camYaw = Math.max(-0.65, Math.min(0.65, camYaw));
+      camPitch = Math.max(-0.38, Math.min(0.35, camPitch));
+      camera.rotation.y = camYaw;
+      camera.rotation.x = camPitch;
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (isMobileDevice || hud.classList.contains('hidden') || roundState === 'PAUSED') return;
+      const normX = (e.clientX / window.innerWidth) * 2 - 1;
+      const normY = (e.clientY / window.innerHeight) * 2 - 1;
+      camYaw = -normX * 0.55 * sensitivity;
+      camPitch = -normY * 0.32 * sensitivity;
+      applyCameraLook();
+    });
+
+    window.addEventListener('touchstart', (e) => {
+      if (hud.classList.contains('hidden') || roundState === 'PAUSED') return;
+      if (e.target === mobileShootBtn || mobileShootBtn.contains(e.target) || e.target.id === 'btn-pause') return;
+      if (e.touches.length > 0) {
+        isDragging = true;
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging || hud.classList.contains('hidden') || roundState === 'PAUSED') return;
+      if (e.touches.length > 0) {
+        const dx = e.touches[0].clientX - lastTouchX;
+        const dy = e.touches[0].clientY - lastTouchY;
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+
+        camYaw -= dx * 0.0024 * sensitivity;
+        camPitch -= dy * 0.0020 * sensitivity;
+        applyCameraLook();
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const fixedCrosshairNDC = new THREE.Vector2(0, -0.12);
+
+    function fireShot() {
+      if (hud.classList.contains('hidden') || roundState === 'PAUSED') return;
+
+      playSound('shoot');
+      totalShots++;
+      weaponRecoil = 0.14;
+
+      crosshair.classList.add('shoot');
+      mobileShootBtn.classList.add('firing');
+      setTimeout(() => {
+        crosshair.classList.remove('shoot');
+        mobileShootBtn.classList.remove('firing');
+      }, 120);
+
+      raycaster.setFromCamera(fixedCrosshairNDC, camera);
+
+      const bolt = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshBasicMaterial({ color: selectedBg.weaponColor })
+      );
+      bolt.position.copy(camera.position);
+      bolt.position.y -= 0.42;
+      scene.add(bolt);
+
+      const targetPoint = new THREE.Vector3();
+      raycaster.ray.at(14, targetPoint);
+      const velocity = targetPoint.sub(bolt.position).normalize().multiplyScalar(1.05);
+      projectiles.push({ mesh: bolt, vel: velocity, life: 25 });
+
+      if (roundState !== 'SHOOTING') return;
+
+      const activeMeshes = balloons.filter(b => !b.popped).map(b => b.mesh);
+      const hits = raycaster.intersectObjects(activeMeshes);
+
+      if (hits.length > 0) {
+        const chosenLetter = hits[0].object.userData.letter;
+        const balloonObj = balloons.find(b => b.letter === chosenLetter);
+        handleBalloonHit(balloonObj);
+      }
+    }
+
+    function handleBalloonHit(balloonObj) {
+      if (!balloonObj || balloonObj.popped) return;
+      const q = activeQuestions[currentQIndex];
+
+      if (balloonObj.letter === q.answer) {
+        roundState = 'TRANSITION';
+        balloonObj.popped = true;
+        playSound('pop');
+        createExplosion(balloonObj.group.position, BALLOON_STYLES[balloonObj.letter].hex);
+        scene.remove(balloonObj.group);
+
+        score += 100;
+        correctCount++;
+        updateHUD();
+
+        const optBox = document.getElementById(`opt-box-${balloonObj.letter}`);
+        if (optBox) optBox.classList.add('correct-highlight');
+
+        showToast(true, `GACOR KANG!`);
+        phaseTimeout = setTimeout(() => {
+          currentQIndex++;
+          loadQuestion(currentQIndex);
+        }, 1600);
+      } else {
+        playSound('wrong');
+        balloonObj.shakeTime = 0.45;
+        lives--;
+        score = Math.max(0, score - 25);
+        updateHUD();
+
+        if (lives <= 0) {
+          roundState = 'TRANSITION';
+          showToast(false, `GACOR KANG!`);
+          phaseTimeout = setTimeout(() => endGame(), 1500);
+        } else {
+          showToast(false, `Kurang Gacor!`);
+        }
+      }
+    }
+
+    window.addEventListener('mousedown', (e) => {
+      if (isMobileDevice || hud.classList.contains('hidden') || roundState === 'PAUSED') return;
+      if (e.button === 0 && e.target.id !== 'btn-pause') {
+        fireShot();
+      }
+    });
+
+    mobileShootBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fireShot();
+    }, { passive: false });
+
+    mobileShootBtn.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      fireShot();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        if (roundState === 'PAUSED') resumeGame();
+        else pauseGame();
+        return;
+      }
+      if (e.code === 'Space' && roundState !== 'PAUSED') {
+        e.preventDefault();
+        fireShot();
+      }
+    });
+
+    async function lockLandscapeIfSupported() {
+      try {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (err) {}
+    }
+
+    function startGame() {
+      lockLandscapeIfSupported();
+      applyBackgroundTheme(selectedBg);
+
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+
+      setMusicVolumeLevel(startMusicVolSlider.value);
+      setSfxVolumeLevel(startSfxVolSlider.value);
+      setMusicMode(startMusicMode.value, false);
+
+      synthStep = 0;
+      if (customAudioSrc) {
+        customAudioPlayer.currentTime = 0;
+      }
+
+      shuffleQuestions = shuffleToggle.checked;
+      isMusicMuted = musicMutedToggle.checked;
+      activeQuestions = buildRoundQuestions();
+
+      currentQIndex = 0;
+      score = 0;
+      lives = 3;
+      correctCount = 0;
+      totalShots = 0;
+      camYaw = 0;
+      camPitch = 0;
+      applyCameraLook();
+
+      pauseModal.classList.remove('show');
+      document.body.classList.add('playing-mode');
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      hud.classList.remove('hidden');
+
+      applyMusicMuteState();
+      loadQuestion(0);
+    }
+
+    function endGame() {
+      clearTimeout(phaseTimeout);
+      clearInterval(countdownInterval);
+      clearBalloons();
+      pauseModal.classList.remove('show');
+      roundState = 'IDLE';
+      document.body.classList.remove('playing-mode');
+      hud.classList.add('hidden');
+      endScreen.classList.remove('hidden');
+      syncBgmPlayback();
+
+      const accuracy = totalShots > 0 ? Math.round((correctCount / totalShots) * 100) : 0;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-correct').textContent = `${correctCount}/${activeQuestions.length}`;
+      document.getElementById('res-acc').textContent = `${accuracy}%`;
+      document.getElementById('end-message').textContent =
+        lives > 0
+          ? 'Misi persebaran Islam di berbagai benua berhasil diselesaikan.'
+          : 'Kesempatan habis. Ulangi misi untuk mencoba lagi.';
+    }
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      endScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const elapsed = clock.getElapsedTime();
+
+      if (roundState === 'PAUSED') {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      backdropGlobe.rotation.y += dt * 0.12;
+
+      weaponRecoil = Math.max(0, weaponRecoil - dt * 0.85);
+      weapon3D.position.x = 0.68 - camYaw * 0.25;
+      weapon3D.position.y = -0.52 + camPitch * 0.2 - Math.sin(elapsed * 3) * 0.012;
+      weapon3D.position.z = -1.15 + weaponRecoil;
+      weapon3D.rotation.x = 0.05 + weaponRecoil * 0.45;
+
+      balloons.forEach(b => {
+        if (b.popped) return;
+        b.group.position.y += (b.targetY - b.group.position.y) * 0.07;
+        const bobY = Math.sin(elapsed * 2.2 + b.phase) * 0.15;
+        const swayX = Math.cos(elapsed * 1.5 + b.phase) * 0.18;
+        let shakeOffset = 0;
+        if (b.shakeTime > 0) {
+          b.shakeTime -= dt;
+          shakeOffset = Math.sin(elapsed * 55) * 0.18;
+        }
+        b.group.position.x = b.baseX + swayX + shakeOffset;
+        b.group.position.y += bobY * 0.04;
+      });
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.mesh.position.add(p.vel);
+        p.life--;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.mesh.position.add(pt.vel);
+        pt.vel.y -= 0.01;
+        pt.life -= dt * 1.8;
+        pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    renderBackgroundCards();
+    setSensitivity(1.0);
+    setMusicVolumeLevel(100);
+    setSfxVolumeLevel(100);
+    setMusicMode('guitar', false);
+    applyMusicMuteState();
+    animate();
+  </script>
+</body>
+</html>
