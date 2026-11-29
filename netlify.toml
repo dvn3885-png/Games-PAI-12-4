@@ -1,0 +1,10 @@
+# Static site: a single self-contained HTML page with no build step.
+[build]
+  publish = "."
+  command = ""
+
+# The game page isn't named index.html, so send visitors at the site root to it.
+[[redirects]]
+  from = "/"
+  to = "/Fps%20agama.html"
+  status = 302
